@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Omini AI Studio</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0a0a12;--bg2:#111122;--sidebar:#0d0d1f;
+  --glass:rgba(255,255,255,0.05);--glass-border:rgba(255,255,255,0.1);
+  --primary:#a855f7;--secondary:#6366f1;--accent:#06b6d4;
+  --text:#f0f0ff;--text2:#9999bb;--card:#13132a;
+  --success:#22c55e;--error:#ef4444;--warn:#f59e0b;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow:hidden;}
+
+/* Animated background */
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.18;animation:float 12s ease-in-out infinite;}
+.orb1{width:500px;height:500px;background:#a855f7;top:-150px;left:-100px;animation-delay:0s;}
+.orb2{width:400px;height:400px;background:#6366f1;bottom:-100px;right:200px;animation-delay:-4s;}
+.orb3{width:350px;height:350px;background:#06b6d4;top:40%;left:50%;animation-delay:-8s;}
+@keyframes float{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-40px) scale(1.05);}}
+
+/* Sidebar */
+#sidebar{
+  width:240px;min-width:240px;height:100vh;background:var(--sidebar);
+  border-right:1px solid var(--glass-border);display:flex;flex-direction:column;
+  position:relative;z-index:10;overflow-y:auto;transition:width 0.3s;
+}
+.logo{padding:22px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--glass-border);}
+.logo-icon{font-size:22px;}
+.logo-text{font-size:18px;font-weight:700;background:linear-gradient(90deg,#a855f7,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-section{padding:12px 10px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text2);}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;margin:2px 8px;
+  border-radius:10px;cursor:pointer;transition:all 0.2s;font-size:13.5px;color:var(--text2);
+}
+.nav-item:hover{background:var(--glass);color:var(--text);}
+.nav-item.active{background:linear-gradient(135deg,rgba(168,85,247,0.2),rgba(99,102,241,0.15));color:var(--primary);border:1px solid rgba(168,85,247,0.3);}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;}
+.sidebar-bottom{margin-top:auto;padding:14px;border-top:1px solid var(--glass-border);}
+.plan-badge{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:10px 12px;}
+.plan-label{font-size:11px;color:var(--text2);}
+.plan-name{font-size:13px;font-weight:600;color:var(--text);}
+.upgrade-btn{
+  width:100%;margin-top:8px;padding:8px;border-radius:8px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;font-size:12px;font-weight:600;
+  transition:opacity 0.2s;
+}
+.upgrade-btn:hover{opacity:0.85;}
+
+/* Main */
+#main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative;z-index:1;}
+.top-bar{
+  padding:14px 22px;border-bottom:1px solid var(--glass-border);
+  background:rgba(10,10,18,0.7);backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.top-title{font-size:16px;font-weight:600;}
+.top-actions{display:flex;gap:8px;align-items:center;}
+.theme-btn,.collapse-btn{
+  background:var(--glass);border:1px solid var(--glass-border);
+  color:var(--text2);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;
+  transition:all 0.2s;
+}
+.theme-btn:hover,.collapse-btn:hover{color:var(--text);border-color:var(--primary);}
+
+/* Content area */
+#content{flex:1;overflow-y:auto;padding:24px;}
+
+/* Sections */
+.section{display:none;}
+.section.active{display:block;}
+
+/* Cards & panels */
+.panel{
+  background:var(--glass);border:1px solid var(--glass-border);
+  border-radius:14px;padding:20px;margin-bottom:16px;
+  backdrop-filter:blur(10px);
+}
+.panel-title{font-size:14px;font-weight:600;color:var(--text2);margin-bottom:14px;text-transform:uppercase;letter-spacing:0.8px;}
+
+/* Inputs */
+textarea,input,select{
+  width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);
+  border-radius:10px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:14px;
+  outline:none;transition:border-color 0.2s;resize:vertical;
+}
+textarea:focus,input:focus,select:focus{border-color:var(--primary);}
+select option{background:#1a1a2e;color:var(--text);}
+
+/* Buttons */
+.btn{
+  padding:10px 22px;border-radius:10px;border:none;cursor:pointer;
+  font-size:14px;font-weight:600;transition:all 0.2s;
+}
+.btn-primary{background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(168,85,247,0.4);}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-secondary{background:var(--glass);border:1px solid var(--glass-border);color:var(--text);}
+.btn-secondary:hover{border-color:var(--primary);color:var(--primary);}
+.btn-sm{padding:6px 14px;font-size:12px;}
+
+/* Grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+
+/* Style cards */
+.style-card{
+  background:var(--glass);border:2px solid var(--glass-border);
+  border-radius:12px;padding:14px;cursor:pointer;text-align:center;
+  transition:all 0.2s;
+}
+.style-card:hover{border-color:var(--secondary);}
+.style-card.selected{border-color:var(--primary);background:rgba(168,85,247,0.12);}
+.style-card .sc-icon{font-size:28px;margin-bottom:6px;}
+.style-card .sc-name{font-size:13px;font-weight:600;}
+
+/* Mode toggle */
+.mode-toggle{display:flex;background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:3px;gap:3px;}
+.mode-btn{padding:7px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);background:transparent;transition:all 0.2s;}
+.mode-btn.active{background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;}
+
+/* Chips */
+.chip-group{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  padding:6px 14px;border-radius:20px;border:1px solid var(--glass-border);
+  background:var(--glass);cursor:pointer;font-size:13px;color:var(--text2);transition:all 0.2s;
+}
+.chip:hover{border-color:var(--secondary);}
+.chip.selected{border-color:var(--primary);background:rgba(168,85,247,0.15);color:var(--primary);}
+
+/* Chat */
+#chat-messages{
+  height:calc(100vh - 280px);overflow-y:auto;padding:16px;
+  background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+  margin-bottom:14px;display:flex;flex-direction:column;gap:12px;
+}
+.msg{display:flex;gap:10px;max-width:80%;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg-bubble{
+  padding:11px 15px;border-radius:14px;font-size:14px;line-height:1.55;
+}
+.msg.ai .msg-bubble{background:var(--card);border:1px solid var(--glass-border);}
+.msg.user .msg-bubble{background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;}
+.msg-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.msg.ai .msg-avatar{background:rgba(168,85,247,0.2);}
+.msg.user .msg-avatar{background:rgba(99,102,241,0.3);}
+.typing{display:flex;gap:5px;align-items:center;padding:10px 14px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out infinite;}
+.dot:nth-child(2){animation-delay:0.2s;}
+.dot:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-8px);}}
+.chat-input-row{display:flex;gap:10px;align-items:flex-end;}
+#chat-input{resize:none;min-height:46px;max-height:120px;}
+
+/* Image result */
+.img-result{margin-top:16px;border-radius:14px;overflow:hidden;border:1px solid var(--glass-border);}
+.img-result img{width:100%;display:block;}
+.img-actions{display:flex;gap:8px;padding:12px;background:var(--card);}
+
+/* Code editor */
+.code-output{
+  background:#0d0d1f;border:1px solid var(--glass-border);border-radius:12px;
+  padding:16px;font-family:'Courier New',monospace;font-size:13px;
+  color:#e0e0ff;overflow-x:auto;white-space:pre-wrap;max-height:400px;overflow-y:auto;
+  margin-top:14px;
+}
+
+/* Website preview */
+.preview-tabs{display:flex;gap:2px;margin-bottom:0;background:var(--card);padding:6px;border-radius:10px 10px 0 0;}
+.preview-tab{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;color:var(--text2);background:transparent;}
+.preview-tab.active{background:var(--primary);color:#fff;}
+.preview-iframe{width:100%;height:400px;border:none;border-radius:0 0 12px 12px;background:#fff;}
+.code-panel{display:none;}
+.code-panel.active{display:block;}
+.preview-panel{display:none;}
+.preview-panel.active{display:block;}
+
+/* Loading */
+.loading-bar{height:4px;background:var(--glass);border-radius:4px;overflow:hidden;margin:10px 0;}
+.loading-bar-fill{height:100%;background:linear-gradient(90deg,#a855f7,#06b6d4);animation:loading 1.5s ease-in-out infinite;}
+@keyframes loading{0%{transform:translateX(-100%);}100%{transform:translateX(200%);}}
+.shimmer{background:linear-gradient(90deg,var(--glass) 25%,rgba(255,255,255,0.08) 50%,var(--glass) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:10px;height:200px;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+/* Toast */
+#toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;
+  backdrop-filter:blur(12px);border:1px solid var(--glass-border);
+  animation:slideIn 0.3s ease;max-width:300px;
+}
+.toast.success{background:rgba(34,197,94,0.2);color:#86efac;border-color:rgba(34,197,94,0.3);}
+.toast.error{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:rgba(239,68,68,0.3);}
+.toast.info{background:rgba(99,102,241,0.2);color:#a5b4fc;border-color:rgba(99,102,241,0.3);}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* Template cards */
+.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.template-card{
+  background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+  padding:18px;cursor:pointer;transition:all 0.2s;
+}
+.template-card:hover{border-color:var(--primary);transform:translateY(-2px);}
+.tc-icon{font-size:28px;margin-bottom:10px;}
+.tc-title{font-size:14px;font-weight:700;margin-bottom:4px;}
+.tc-desc{font-size:12px;color:var(--text2);margin-bottom:10px;}
+.tc-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:rgba(168,85,247,0.15);color:var(--primary);border:1px solid rgba(168,85,247,0.3);}
+
+/* Stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:16px;}
+.stat-num{font-size:24px;font-weight:700;background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.stat-label{font-size:12px;color:var(--text2);margin-top:2px;}
+
+/* Voice waveform */
+.waveform{display:flex;align-items:center;gap:3px;height:40px;padding:0 10px;}
+.wave-bar{width:4px;border-radius:4px;background:var(--primary);animation:wave 1s ease-in-out infinite;}
+.wave-bar:nth-child(1){height:60%;animation-delay:0s;}
+.wave-bar:nth-child(2){height:100%;animation-delay:0.1s;}
+.wave-bar:nth-child(3){height:45%;animation-delay:0.2s;}
+.wave-bar:nth-child(4){height:80%;animation-delay:0.3s;}
+.wave-bar:nth-child(5){height:55%;animation-delay:0.4s;}
+.wave-bar:nth-child(6){height:90%;animation-delay:0.1s;}
+.wave-bar:nth-child(7){height:40%;animation-delay:0.2s;}
+.wave-bar:nth-child(8){height:70%;animation-delay:0.3s;}
+@keyframes wave{0%,100%{transform:scaleY(1);}50%{transform:scaleY(0.4);}}
+
+/* Settings */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--glass-border);}
+.setting-row:last-child{border-bottom:none;}
+.toggle{width:44px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--glass);border:1px solid var(--glass-border);transition:all 0.3s;}
+.toggle.on{background:var(--primary);border-color:var(--primary);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform 0.3s;}
+.toggle.on::after{transform:translateX(20px);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(168,85,247,0.4);border-radius:10px;}
+
+/* Mobile */
+@media(max-width:768px){
+  #sidebar{position:fixed;left:-240px;z-index:100;}
+  #sidebar.open{left:0;}
+  #main{width:100%;}
+  .grid-2,.grid-3,.stats-row{grid-template-columns:1fr;}
+  .template-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div id="toast-container"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <span class="logo-icon">✦</span>
+    <span class="logo-text">Omini AI Studio</span>
+  </div>
+
+  <div class="nav-section">Create</div>
+  <div class="nav-item active" onclick="nav('chat',this)"><span class="ni">🤖</span> AI Chat</div>
+  <div class="nav-item" onclick="nav('image',this)"><span class="ni">🖼️</span> Image</div>
+  <div class="nav-item" onclick="nav('video',this)"><span class="ni">🎬</span> Video</div>
+  <div class="nav-item" onclick="nav('voice',this)"><span class="ni">🎙️</span> Voice</div>
+  <div class="nav-item" onclick="nav('animation',this)"><span class="ni">🎞️</span> Animation</div>
+  <div class="nav-item" onclick="nav('website',this)"><span class="ni">🌐</span> Website</div>
+  <div class="nav-item" onclick="nav('apps',this)"><span class="ni">📱</span> Apps</div>
+  <div class="nav-item" onclick="nav('code',this)"><span class="ni">&lt;/&gt;</span> Code Editor</div>
+
+  <div class="nav-section">Tools</div>
+  <div class="nav-item" onclick="nav('youtube',this)"><span class="ni">▶️</span> YouTube Tools</div>
+  <div class="nav-item" onclick="nav('thumbnail',this)"><span class="ni">🖼</span> Thumbnail Gen</div>
+  <div class="nav-item" onclick="nav('viral',this)"><span class="ni">🔥</span> Viral Content</div>
+
+  <div class="nav-section">Library</div>
+  <div class="nav-item" onclick="nav('templates',this)"><span class="ni">📋</span> Templates</div>
+  <div class="nav-item" onclick="nav('history',this)"><span class="ni">🕐</span> History</div>
+  <div class="nav-item" onclick="nav('settings',this)"><span class="ni">⚙️</span> Settings</div>
+
+  <div class="sidebar-bottom">
+    <div class="plan-badge">
+      <div class="plan-label">Current Plan</div>
+      <div class="plan-name">⚡ Free Plan</div>
+      <button class="upgrade-btn" onclick="nav('settings',null)">🚀 Upgrade to Pro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="top-bar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="collapse-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <span class="top-title" id="top-title">🤖 AI Chat</span>
+    </div>
+    <div class="top-actions">
+      <span style="font-size:12px;color:var(--text2)">✦ Omini AI Studio</span>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- ===== CHAT ===== -->
+    <div id="sec-chat" class="section active">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="mode-toggle">
+          <button class="mode-btn active" onclick="setMode('fast',this)">⚡ Fast Mode</button>
+          <button class="mode-btn" onclick="setMode('thinking',this)">🧠 Thinking Mode</button>
+        </div>
+        <select id="chat-model" style="width:auto;padding:8px 12px;">
+          <option>GPT-5.5</option><option>Gemini 3.5 Flash</option><option>GPT-5.4 Nano</option>
+        </select>
+      </div>
+      <div id="chat-messages">
+        <div class="msg ai">
+          <div class="msg-avatar">✦</div>
+          <div class="msg-bubble">Hey! I'm <strong>Omini AI</strong> 🚀 Your creative co-pilot. I can help you code, write, brainstorm, solve problems, and much more. What are we building today?</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="chat-input" placeholder="Ask me anything... (Ctrl+Enter to send)" rows="1" onkeydown="if(event.ctrlKey&&event.key==='Enter')sendChat()"></textarea>
+        <button class="btn btn-primary" onclick="sendChat()" id="chat-send-btn">Send ➤</button>
+      </div>
+    </div>
+
+    <!-- ===== IMAGE ===== -->
+    <div id="sec-image" class="section">
+      <div class="stats-row" style="grid-template-columns:repeat(2,1fr);">
+        <div class="stat-card"><div class="stat-num">∞</div><div class="stat-label">Styles Available</div></div>
+        <div class="stat-card"><div class="stat-num">4K</div><div class="stat-label">Max Resolution (Pro)</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Describe Your Image</div>
+        <textarea id="img-prompt" rows="4" placeholder="A futuristic city at sunset with neon lights reflecting in rain puddles..."></textarea>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Style</div>
+        <div class="grid-3" id="style-grid">
+          <div class="style-card selected" onclick="selectStyle(this,'realistic')"><div class="sc-icon">📸</div><div class="sc-name">Realistic</div></div>
+          <div class="style-card" onclick="selectStyle(this,'pixar')"><div class="sc-icon">🎨</div><div class="sc-name">Pixar / Cartoon</div></div>
+          <div class="style-card" onclick="selectStyle(this,'anime')"><div class="sc-icon">⚔️</div><div class="sc-name">Anime</div></div>
+          <div class="style-card" onclick="selectStyle(this,'3d')"><div class="sc-icon">🎲</div><div class="sc-name">3D Render</div></div>
+          <div class="style-card" onclick="selectStyle(this,'thumbnail')"><div class="sc-icon">▶️</div><div class="sc-name">Thumbnail</div></div>
+          <div class="style-card" onclick="selectStyle(this,'abstract')"><div class="sc-icon">🌀</div><div class="sc-name">Abstract Art</div></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">Model</div>
+          <select id="img-model">
+            <option>GPT 5.6 Luna</option><option>Gemini 3.1 Pro</option><option>GPT 5.6 Terra</option>
+            <option>GPT 5.5</option><option>Gemini 3.5 Flash</option><option>GPT 5.4 Nano</option>
+          </select>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Resolution</div>
+          <select id="img-res">
+            <option value="1024x1024">1024×1024</option>
+            <option value="1792x1024">1792×1024 (Pro)</option>
+            <option value="4k">4K (Pro)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateImage()" id="img-btn">✨ Generate Image</button>
+      <div id="img-loading" style="display:none;margin-top:14px;"><div class="shimmer"></div></div>
+      <div id="img-result" style="display:none;" class="img-result">
+        <img id="img-output" src="" alt="Generated image"/>
+        <div class="img-actions">
+          <button class="btn btn-secondary btn-sm" onclick="downloadImg()">⬇ Download</button>
+          <button class="btn btn-secondary btn-sm" onclick="copyImgUrl()">🔗 Copy URL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VIDEO ===== -->
+    <div id="sec-video" class="section">
+      <div class="panel">
+        <div class="mode-toggle" style="margin-bottom:14px;">
+          <button class="mode-btn active">📝 Text → Video</button>
+          <button class="mode-btn">🖼 Image → Video</button>
+          <button class="mode-btn">🎬 Script → Cinematic</button>
+        </div>
+        <textarea rows="4" id="vid-prompt" placeholder="A dramatic cinematic scene of a spaceship landing on Mars at golden hour..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">Model</div>
+          <select><option>Veo 3.1</option><option>Veo 3</option><option>Sora 2</option><option>Omini Pro</option></select>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Style</div>
+          <select><option>Cinematic</option><option>Documentary</option><option>Animated</option><option>YouTube</option></select>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Options</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" checked style="width:auto;"/> Auto Subtitles</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" checked style="width:auto;"/> Background Music</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" style="width:auto;"/> Voice Narration</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" style="width:auto;"/> Scene Transitions</label>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateVideo()">🎬 Generate Video</button>
+      <div id="vid-status" style="display:none;" class="panel" style="margin-top:14px;">
+        <div style="text-align:center;padding:20px;">
+          <div style="font-size:32px;margin-bottom:10px;">🎬</div>
+          <div style="font-size:16px;font-weight:600;margin-bottom:6px;">Video is being generated...</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">This typically takes 2–5 minutes. You'll be notified when ready.</div>
+          <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VOICE ===== -->
+    <div id="sec-voice" class="section">
+      <div class="panel">
+        <div class="panel-title">Enter Text to Speak</div>
+        <textarea id="voice-text" rows="5" placeholder="Welcome to Omini AI Studio — the future of creative AI tools..."></textarea>
+        <div style="text-align:right;font-size:11px;color:var(--text2);margin-top:4px;"><span id="voice-chars">0</span>/5000 characters</div>
+      </div>
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-title">Language</div>
+          <div class="chip-group" id="lang-group">
+            <div class="chip selected" onclick="selectChip('lang-group',this,'en')">🇺🇸 English</div>
+            <div class="chip" onclick="selectChip('lang-group',this,'ur')">🇵🇰 اردو</div>
+            <div class="chip" onclick="selectChip('lang-group',this,'ar')">🇸🇦 العربية</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Voice Type</div>
+          <div class="chip-group" id="vtype-group">
+            <div class="chip selected" onclick="selectChip('vtype-group',this,'female')">👩 Female</div>
+            <div class="chip" onclick="selectChip('vtype-group',this,'male')">👨 Male</div>
+            <div class="chip" onclick="selectChip('vtype-group',this,'child')">🧒 Child</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Emotion</div>
+          <div class="chip-group" id="emotion-group">
+            <div class="chip selected" onclick="selectChip('emotion-group',this,'neutral')">😐 Neutral</div>
+            <div class="chip" onclick="selectChip('emotion-group',this,'happy')">😊 Happy</div>
+            <div class="chip" onclick="selectChip('emotion-group',this,'sad')">😢 Sad</div>
+            <div class="chip" onclick="selectChip('emotion-group',this,'angry')">😠 Angry</div>
+            <div class="chip" onclick="selectChip('emotion-group',this,'storytelling')">📖 Story</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateVoice()" id="voice-btn">🎙️ Generate Voice</button>
+      <div id="voice-loading" style="display:none;" class="panel" style="margin-top:14px;">
+        <div style="display:flex;align-items:center;gap:14px;padding:10px;">
+          <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+          <span style="color:var(--text2);font-size:13px;">Synthesizing voice...</span>
+        </div>
+      </div>
+      <div id="voice-result" style="display:none;" class="panel" style="margin-top:14px;">
+        <div class="panel-title">🎵 Your Audio</div>
+        <audio id="voice-audio" controls style="width:100%;margin-top:8px;"></audio>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn btn-secondary btn-sm" onclick="downloadAudio()">⬇ Download MP3</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ANIMATION ===== -->
+    <div id="sec-animation" class="section">
+      <div class="panel">
+        <div class="panel-title">Upload Image to Animate</div>
+        <div id="anim-drop" onclick="document.getElementById('anim-file').click()" style="border:2px dashed var(--glass-border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+          <div style="font-size:36px;margin-bottom:10px;">📁</div>
+          <div style="font-size:14px;color:var(--text2);">Click to upload or drag & drop</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px;">PNG, JPG, WEBP up to 10MB</div>
+        </div>
+        <input type="file" id="anim-file" accept="image/*" style="display:none;" onchange="previewAnimImage(event)"/>
+        <div id="anim-preview" style="display:none;margin-top:12px;"><img id="anim-img" style="max-width:100%;border-radius:10px;"/></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">Animation Type</div>
+          <div class="chip-group">
+            <div class="chip selected">😊 Face Movement</div>
+            <div class="chip">👄 Lip Sync</div>
+            <div class="chip">🌊 Motion Effects</div>
+            <div class="chip">🔍 Camera Zoom</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Model & Duration</div>
+          <select style="margin-bottom:10px;"><option>Veo 3.1</option><option>Omini Pro</option><option>Sora 2</option></select>
+          <select><option>3 seconds</option><option>5 seconds</option><option>10 seconds</option></select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateAnimation()">✨ Animate Image</button>
+      <div id="anim-status" style="display:none;" class="panel" style="margin-top:14px;text-align:center;padding:20px;">
+        <div style="font-size:32px;margin-bottom:8px;">🎞️</div>
+        <div style="font-size:15px;font-weight:600;">Animation Processing...</div>
+        <div style="font-size:13px;color:var(--text2);margin:6px 0 12px;">Usually takes 1–3 minutes</div>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- ===== WEBSITE ===== -->
+    <div id="sec-website" class="section">
+      <div class="panel">
+        <div class="panel-title">Describe Your Website</div>
+        <textarea id="web-prompt" rows="4" placeholder="Build a modern SaaS landing page for an AI tool called 'Omini'. Dark theme, purple gradients, hero section, 6 features, pricing, testimonials..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">Model</div>
+          <select id="web-model">
+            <option>GPT-5.6 Sol</option><option>GPT-5.5</option><option>Sonnet 5</option>
+            <option>Cursor Grok 4.5</option><option>Composer 2.5</option><option>Opus 4.8</option>
+            <option>Fable 5</option><option>GPT-5.6 Terra</option><option>Sonnet 4.6</option>
+            <option>Codex 5.3</option><option>Opus 4.7</option><option>GPT-5.4</option>
+            <option>Opus 4.6</option><option>Gemini 3.1 Pro</option><option>GPT-5.4 Mini</option>
+            <option>Haiku 4.5</option><option>Sonnet 4.5</option><option>Codex 5.2</option>
+            <option>Kimi K2.7 Code</option><option>GLM 5.2</option>
+          </select>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Style</div>
+          <select>
+            <option>Modern Dark</option><option>Minimal Light</option>
+            <option>Corporate</option><option>Creative</option><option>Glassmorphism</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;margin-bottom:14px;" onclick="generateWebsite()" id="web-btn">🌐 Build Website</button>
+      <div id="web-loading" style="display:none;"><div class="loading-bar"><div class="loading-bar-fill"></div></div><div style="font-size:12px;color:var(--text2);margin-top:6px;font-family:monospace;" id="web-loading-text">Generating HTML...</div></div>
+      <div id="web-result" style="display:none;">
+        <div class="preview-tabs">
+          <button class="preview-tab active" onclick="switchPreviewTab('preview',this)">👁 Preview</button>
+          <button class="preview-tab" onclick="switchPreviewTab('code',this)">📄 Code</button>
+        </div>
+        <div id="web-preview-panel" class="preview-panel active">
+          <iframe id="web-iframe" class="preview-iframe"></iframe>
+        </div>
+        <div id="web-code-panel" class="code-panel">
+          <div style="display:flex;gap:8px;padding:10px;background:var(--card);">
+            <button class="btn btn-secondary btn-sm" onclick="copyWebCode()">📋 Copy Code</button>
+            <button class="btn btn-secondary btn-sm" onclick="downloadWebsite()">⬇ Download HTML</button>
+            <button class="btn btn-secondary btn-sm" onclick="openInTab()">↗ Open in New Tab</button>
+          </div>
+          <pre id="web-code-output" style="background:#0d0d1f;padding:16px;overflow:auto;font-size:12px;font-family:'Courier New',monospace;color:#e0e0ff;max-height:400px;border-radius:0 0 12px 12px;white-space:pre-wrap;word-break:break-all;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== APPS ===== -->
+    <div id="sec-apps" class="section">
+      <div class="panel">
+        <div class="panel-title">Describe Your App</div>
+        <textarea id="app-prompt" rows="4" placeholder="A React Native fitness tracker app with workout logging, progress charts, calories counter, and notifications..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">App Type</div>
+          <div class="chip-group" id="apptype-group">
+            <div class="chip selected" onclick="selectChip('apptype-group',this,'webapp')">🌐 Web App</div>
+            <div class="chip" onclick="selectChip('apptype-group',this,'android')">🤖 Android APK</div>
+            <div class="chip" onclick="selectChip('apptype-group',this,'ios')">🍎 iOS App</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Framework</div>
+          <div class="chip-group" id="framework-group">
+            <div class="chip selected" onclick="selectChip('framework-group',this,'react')">⚛️ React</div>
+            <div class="chip" onclick="selectChip('framework-group',this,'rn')">📱 React Native</div>
+            <div class="chip" onclick="selectChip('framework-group',this,'flutter')">💙 Flutter</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Model</div>
+        <select id="app-model">
+          <option>Cursor Grok 4.5</option><option>GPT-5.6 Sol</option><option>Composer 2.5</option>
+          <option>Opus 4.8</option><option>Fable 5</option><option>Sonnet 5</option><option>GPT-5.5</option>
+          <option>Codex 5.3</option><option>Kimi K2.7 Code</option><option>GLM 5.2</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateApp()" id="app-btn">📱 Generate App</button>
+      <div id="app-loading" style="display:none;margin-top:14px;"><div class="loading-bar"><div class="loading-bar-fill"></div></div></div>
+      <div id="app-result" style="display:none;" class="panel" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div class="panel-title" style="margin-bottom:0;">📦 Generated App Code</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="copyAppCode()">📋 Copy</button>
+            <button class="btn btn-secondary btn-sm" onclick="downloadApp()">⬇ Download ZIP</button>
+          </div>
+        </div>
+        <pre id="app-code-output" style="background:#0d0d1f;padding:14px;overflow:auto;font-size:12px;font-family:'Courier New',monospace;color:#e0e0ff;max-height:400px;border-radius:10px;white-space:pre-wrap;word-break:break-all;"></pre>
+      </div>
+    </div>
+
+    <!-- ===== CODE EDITOR ===== -->
+    <div id="sec-code" class="section">
+      <div class="grid-2" style="height:calc(100vh - 180px);">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="panel" style="flex:1;display:flex;flex-direction:column;">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <select style="flex:1;"><option>JavaScript</option><option>Python</option><option>TypeScript</option><option>HTML/CSS</option><option>React JSX</option><option>Go</option><option>Rust</option></select>
+              <select style="flex:1;">
+                <option>GPT-5.6 Sol</option><option>Cursor Grok 4.5</option><option>Codex 5.3</option>
+              </select>
+            </div>
+            <textarea id="code-editor" style="flex:1;font-family:'Courier New',monospace;font-size:13px;resize:none;min-height:300px;line-height:1.6;tab-size:2;" placeholder="// Start coding here, or ask AI to generate code for you...
+// Press Ctrl+Enter to run AI assist
+
+function hello() {
+  console.log('Hello from Omini AI Studio!');
+}
+
+hello();">
+            </textarea>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <textarea id="code-ai-prompt" style="flex:1;height:46px;resize:none;" placeholder="✨ Describe what you want AI to do with this code..."></textarea>
+            <button class="btn btn-primary" onclick="aiAssistCode()" id="code-btn">✨ AI Assist</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="panel" style="flex:1;">
+            <div class="panel-title">🤖 AI Suggestions</div>
+            <div id="code-ai-output" style="font-size:13px;color:var(--text2);font-family:'Courier New',monospace;white-space:pre-wrap;max-height:380px;overflow-y:auto;">AI suggestions will appear here...\n\nTry asking:\n- "Add error handling to this code"\n- "Convert this to TypeScript"\n- "Explain what this code does"\n- "Optimize this function"</div>
+          </div>
+          <div id="code-loading" style="display:none;"><div class="loading-bar"><div class="loading-bar-fill"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== YOUTUBE TOOLS ===== -->
+    <div id="sec-youtube" class="section">
+      <div class="panel">
+        <div class="panel-title">YouTube Channel Niche</div>
+        <input type="text" id="yt-niche" placeholder="e.g. AI Tools, Fitness, Finance, Gaming..." style="margin-bottom:10px;"/>
+        <textarea id="yt-topic" rows="3" placeholder="Today's video topic (optional)..."></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;margin-bottom:14px;" onclick="generateYouTubeStrategy()">▶️ Generate YouTube Strategy</button>
+      <div id="yt-loading" style="display:none;margin-bottom:14px;"><div class="loading-bar"><div class="loading-bar-fill"></div></div></div>
+      <div id="yt-result" style="display:none;" class="panel"><div id="yt-output" style="font-size:14px;line-height:1.7;white-space:pre-wrap;"></div></div>
+    </div>
+
+    <!-- ===== THUMBNAIL ===== -->
+    <div id="sec-thumbnail" class="section">
+      <div class="panel">
+        <div class="panel-title">Thumbnail Details</div>
+        <input type="text" id="thumb-title" placeholder="Video title text (e.g. I Tested 10 AI Tools in 24 Hours)" style="margin-bottom:10px;"/>
+        <div class="chip-group" style="margin-bottom:10px;" id="thumb-style-group">
+          <div class="chip selected" onclick="selectChip('thumb-style-group',this,'shock')">😱 Shocked Face</div>
+          <div class="chip" onclick="selectChip('thumb-style-group',this,'bold')">🔴 Bold Text</div>
+          <div class="chip" onclick="selectChip('thumb-style-group',this,'split')">⚡ Split Screen</div>
+          <div class="chip" onclick="selectChip('thumb-style-group',this,'fire')">🔥 Viral Glow</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateThumbnail()">🖼 Generate Thumbnail</button>
+      <div id="thumb-loading" style="display:none;margin-top:14px;"><div class="shimmer"></div></div>
+      <div id="thumb-result" style="display:none;" class="img-result" style="margin-top:14px;">
+        <img id="thumb-output" src="" alt="Thumbnail"/>
+        <div class="img-actions"><button class="btn btn-secondary btn-sm" onclick="downloadThumb()">⬇ Download</button></div>
+      </div>
+    </div>
+
+    <!-- ===== VIRAL CONTENT ===== -->
+    <div id="sec-viral" class="section">
+      <div class="panel">
+        <div class="panel-title">Platform</div>
+        <div class="chip-group" id="viral-platform-group">
+          <div class="chip selected" onclick="selectChip('viral-platform-group',this,'youtube')">▶️ YouTube</div>
+          <div class="chip" onclick="selectChip('viral-platform-group',this,'tiktok')">🎵 TikTok</div>
+          <div class="chip" onclick="selectChip('viral-platform-group',this,'instagram')">📸 Instagram</div>
+          <div class="chip" onclick="selectChip('viral-platform-group',this,'twitter')">✖ X / Twitter</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Your Topic</div>
+        <textarea id="viral-topic" rows="3" placeholder="What do you want to go viral about? (e.g. AI tools that save time, productivity hacks, travel in Pakistan...)"></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="generateViralContent()">🔥 Generate Viral Content Plan</button>
+      <div id="viral-loading" style="display:none;margin-top:14px;"><div class="loading-bar"><div class="loading-bar-fill"></div></div></div>
+      <div id="viral-result" style="display:none;" class="panel" style="margin-top:14px;"><div id="viral-output" style="font-size:14px;line-height:1.7;white-space:pre-wrap;"></div></div>
+    </div>
+
+    <!-- ===== TEMPLATES ===== -->
+    <div id="sec-templates" class="section">
+      <div class="chip-group" style="margin-bottom:18px;" id="tmpl-filter">
+        <div class="chip selected" onclick="filterTemplates('all',this)">All</div>
+        <div class="chip" onclick="filterTemplates('chat',this)">Chat</div>
+        <div class="chip" onclick="filterTemplates('image',this)">Image</div>
+        <div class="chip" onclick="filterTemplates('video',this)">Video</div>
+        <div class="chip" onclick="filterTemplates('voice',this)">Voice</div>
+        <div class="chip" onclick="filterTemplates('website',this)">Website</div>
+        <div class="chip" onclick="filterTemplates('app',this)">App</div>
+      </div>
+      <div class="template-grid" id="templates-grid"></div>
+    </div>
+
+    <!-- ===== HISTORY ===== -->
+    <div id="sec-history" class="section">
+      <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+        <div style="font-size:16px;font-weight:600;">Your Projects</div>
+        <button class="btn btn-secondary btn-sm">🗑 Clear History</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div id="sec-settings" class="section">
+      <div class="panel">
+        <div class="panel-title">👤 Profile</div>
+        <div class="grid-2">
+          <div><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:6px;">Full Name</label><input type="text" value="Raja's Developer"/></div>
+          <div><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:6px;">Email</label><input type="email" value="raja@omini.ai"/></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">💎 Subscription</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div><div style="font-size:16px;font-weight:700;">Free Plan</div><div style="font-size:12px;color:var(--text2);">5/10 image generations used this month</div></div>
+          <button class="btn btn-primary">🚀 Upgrade to Pro — $19/mo</button>
+        </div>
+        <div style="background:var(--glass);border-radius:6px;height:8px;overflow:hidden;"><div style="width:50%;height:100%;background:linear-gradient(90deg,#a855f7,#6366f1);border-radius:6px;"></div></div>
+        <div style="font-size:11px;color:var(--text2);margin-top:6px;">Pro: Unlimited generations, 4K quality, all models, priority processing</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🔑 API Keys (Backend Managed)</div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">OpenAI API Key</div><div style="font-size:11px;color:var(--text2);">Powers Chat, Image, Code & Website generation</div></div>
+          <span style="font-size:12px;color:var(--success);">✓ Configured via Backend</span>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">ElevenLabs API Key</div><div style="font-size:11px;color:var(--text2);">Powers Voice synthesis</div></div>
+          <span style="font-size:12px;color:var(--warn);">⚠ Add ELEVENLABS_API_KEY</span>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">Stability AI Key</div><div style="font-size:11px;color:var(--text2);">Alternative image models</div></div>
+          <span style="font-size:12px;color:var(--text2);">Not configured</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🌍 Preferences</div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">Language</div></div>
+          <select style="width:auto;"><option>English</option><option>Urdu (اردو)</option><option>Arabic (العربية)</option></select>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">Notifications via WhatsApp</div><div style="font-size:11px;color:var(--text2);">Get notified when videos are ready</div></div>
+          <button class="toggle" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-size:13px;font-weight:600;">Notifications via Telegram</div></div>
+          <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+const API_BASE = 'https://api.base44.com/api/apps/6a53182e8997d59751144c3a/functions';
+const USER_ID = 'demo-user';
+const HEADERS = {'Content-Type':'application/json','Authorization':'Bearer demo-token'};
+
+// State
+let chatMode = 'fast';
+let chatHistory = [];
+let selectedStyle = 'realistic';
+let generatedWebCode = '';
+let generatedAppCode = '';
+
+// NAV
+const sectionTitles = {
+  chat:'🤖 AI Chat', image:'🖼️ Image Generator', video:'🎬 Video Generator',
+  voice:'🎙️ Voice Generator', animation:'🎞️ Animation Tool', website:'🌐 Website Builder',
+  apps:'📱 App Generator', code:'</> Smart Code Editor', youtube:'▶️ YouTube Tools',
+  thumbnail:'🖼 Thumbnail Generator', viral:'🔥 Viral Content Assistant',
+  templates:'📋 Templates', history:'🕐 History', settings:'⚙️ Settings'
+};
+function nav(section, el) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const sec = document.getElementById('sec-'+section);
+  if(sec) sec.classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('top-title').textContent = sectionTitles[section]||section;
+  localStorage.setItem('omini-section',section);
+  if(section==='templates') renderTemplates();
+  if(section==='history') renderHistory();
+}
+function setMode(mode, el) {
+  chatMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// TOAST
+function toast(msg, type='info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(), 3500);
+}
+
+// CHIPS
+function selectChip(groupId, el, val) {
+  document.querySelectorAll(`#${groupId} .chip`).forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function getSelectedChip(groupId) {
+  const sel = document.querySelector(`#${groupId} .chip.selected`);
+  return sel ? (sel.dataset.val || sel.textContent.trim()) : '';
+}
+
+// STYLE
+function selectStyle(el, style) {
+  document.querySelectorAll('#style-grid .style-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedStyle = style;
+}
+
+// CHAT
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  addMsg(text, 'user');
+  chatHistory.push({role:'user',content:text});
+  const typingEl = addTyping();
+  document.getElementById('chat-send-btn').disabled = true;
+  try {
+    const r = await fetch(`${API_BASE}/aiChat`, {
+      method:'POST', headers:HEADERS,
+      body: JSON.stringify({messages:chatHistory, mode:chatMode, model:'gpt-4o', user_id:USER_ID})
+    });
+    const d = await r.json();
+    typingEl.remove();
+    const reply = d.reply || d.error || 'Something went wrong.';
+    chatHistory.push({role:'assistant',content:reply});
+    addMsg(reply, 'ai');
+    if(d.demo) toast('Demo mode — add API keys for real AI responses','info');
+  } catch(e) {
+    typingEl.remove();
+    addMsg('❌ Connection error. Please try again.','ai');
+  }
+  document.getElementById('chat-send-btn').disabled = false;
+}
+function addMsg(text, role) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-avatar">${role==='ai'?'✦':'👤'}</div><div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br/>')}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+function addTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-avatar">✦</div><div class="msg-bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+// IMAGE
+async function generateImage() {
+  const prompt = document.getElementById('img-prompt').value.trim();
+  if(!prompt){toast('Please enter an image description','error');return;}
+  document.getElementById('img-btn').disabled=true;
+  document.getElementById('img-loading').style.display='block';
+  document.getElementById('img-result').style.display='none';
+  try {
+    const r = await fetch(`${API_BASE}/generateImage`, {
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({prompt,style:selectedStyle,user_id:USER_ID,tier:'free'})
+    });
+    const d = await r.json();
+    document.getElementById('img-loading').style.display='none';
+    if(d.output_url){
+      document.getElementById('img-output').src=d.output_url;
+      document.getElementById('img-result').style.display='block';
+      if(d.demo) toast('Demo image — add OPENAI_API_KEY for AI generation','info');
+      else toast('Image generated!','success');
+    } else {
+      toast(d.error||'Generation failed','error');
+    }
+  } catch(e){
+    document.getElementById('img-loading').style.display='none';
+    toast('Network error: '+e.message,'error');
+  }
+  document.getElementById('img-btn').disabled=false;
+}
+function downloadImg(){
+  const url=document.getElementById('img-output').src;
+  const a=document.createElement('a');a.href=url;a.download='omini-image.png';a.click();
+}
+function copyImgUrl(){
+  navigator.clipboard.writeText(document.getElementById('img-output').src);
+  toast('URL copied!','success');
+}
+
+// VIDEO
+function generateVideo(){
+  document.getElementById('vid-status').style.display='block';
+  toast('Video generation started — usually 2–5 minutes','info');
+}
+
+// VOICE
+document.getElementById('voice-text').addEventListener('input',function(){
+  document.getElementById('voice-chars').textContent=this.value.length;
+});
+async function generateVoice() {
+  const text = document.getElementById('voice-text').value.trim();
+  if(!text){toast('Please enter some text','error');return;}
+  const lang = document.querySelector('#lang-group .chip.selected')?.textContent.includes('ردو')?'ur':document.querySelector('#lang-group .chip.selected')?.textContent.includes('ربي')?'ar':'en';
+  const vtype = document.querySelector('#vtype-group .chip.selected')?.textContent.includes('Male')?'male':document.querySelector('#vtype-group .chip.selected')?.textContent.includes('Child')?'child':'female';
+  const emotion = document.querySelector('#emotion-group .chip.selected')?.textContent.toLowerCase().replace(/[^a-z]/g,'')||'neutral';
+  document.getElementById('voice-btn').disabled=true;
+  document.getElementById('voice-loading').style.display='block';
+  document.getElementById('voice-result').style.display='none';
+  try {
+    const r = await fetch(`${API_BASE}/generateVoice`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({text,voice_type:vtype,language:lang,emotion,user_id:USER_ID})
+    });
+    const d = await r.json();
+    document.getElementById('voice-loading').style.display='none';
+    if(d.demo){
+      toast('Demo mode — add ELEVENLABS_API_KEY for real voice synthesis','info');
+    } else if(d.audio_base64){
+      document.getElementById('voice-audio').src=`data:audio/mpeg;base64,${d.audio_base64}`;
+      document.getElementById('voice-result').style.display='block';
+      toast('Voice generated!','success');
+    } else {
+      toast(d.error||'Generation failed','error');
+    }
+  } catch(e){
+    document.getElementById('voice-loading').style.display='none';
+    toast('Network error: '+e.message,'error');
+  }
+  document.getElementById('voice-btn').disabled=false;
+}
+function downloadAudio(){
+  const a=document.getElementById('voice-audio');
+  const link=document.createElement('a');link.href=a.src;link.download='omini-voice.mp3';link.click();
+}
+
+// ANIMATION
+function previewAnimImage(e){
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f);
+  document.getElementById('anim-img').src=url;
+  document.getElementById('anim-preview').style.display='block';
+}
+function generateAnimation(){
+  document.getElementById('anim-status').style.display='block';
+  toast('Animation started — usually 1–3 minutes','info');
+}
+
+// WEBSITE
+async function generateWebsite(){
+  const prompt=document.getElementById('web-prompt').value.trim();
+  if(!prompt){toast('Please describe your website','error');return;}
+  document.getElementById('web-btn').disabled=true;
+  document.getElementById('web-loading').style.display='block';
+  document.getElementById('web-result').style.display='none';
+  const loadingTexts=['Generating HTML...','Styling with CSS...','Adding JavaScript...','Polishing UI...','Almost done...'];
+  let li=0;
+  const lt=setInterval(()=>{document.getElementById('web-loading-text').textContent=loadingTexts[li++%loadingTexts.length];},1200);
+  try {
+    const r=await fetch(`${API_BASE}/generateCode`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({prompt,modality:'website',user_id:USER_ID,tier:'free'})
+    });
+    const d=await r.json();
+    clearInterval(lt);
+    document.getElementById('web-loading').style.display='none';
+    if(d.output_code){
+      generatedWebCode=d.output_code;
+      const cleanCode=d.output_code.replace(/^```html\n?/,'').replace(/```$/,'');
+      document.getElementById('web-iframe').srcdoc=cleanCode;
+      document.getElementById('web-code-output').textContent=cleanCode;
+      document.getElementById('web-result').style.display='block';
+      if(d.demo) toast('Demo website — add OPENAI_API_KEY for real generation','info');
+      else toast('Website generated!','success');
+    } else {
+      toast(d.error||'Generation failed','error');
+    }
+  } catch(e){
+    clearInterval(lt);
+    document.getElementById('web-loading').style.display='none';
+    toast('Network error: '+e.message,'error');
+  }
+  document.getElementById('web-btn').disabled=false;
+}
+function switchPreviewTab(tab,el){
+  document.querySelectorAll('.preview-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('web-preview-panel').classList.toggle('active',tab==='preview');
+  document.getElementById('web-code-panel').classList.toggle('active',tab==='code');
+}
+function copyWebCode(){navigator.clipboard.writeText(generatedWebCode);toast('Code copied!','success');}
+function downloadWebsite(){
+  const blob=new Blob([generatedWebCode.replace(/^```html\n?/,'').replace(/```$/,'')],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='omini-website.html';a.click();
+  toast('Downloaded!','success');
+}
+function openInTab(){
+  const clean=generatedWebCode.replace(/^```html\n?/,'').replace(/```$/,'');
+  const w=window.open();w.document.write(clean);w.document.close();
+}
+
+// APPS
+async function generateApp(){
+  const prompt=document.getElementById('app-prompt').value.trim();
+  if(!prompt){toast('Please describe your app','error');return;}
+  document.getElementById('app-btn').disabled=true;
+  document.getElementById('app-loading').style.display='block';
+  document.getElementById('app-result').style.display='none';
+  try {
+    const r=await fetch(`${API_BASE}/generateCode`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({prompt,modality:'app',user_id:USER_ID,tier:'free'})
+    });
+    const d=await r.json();
+    document.getElementById('app-loading').style.display='none';
+    if(d.output_code){
+      generatedAppCode=d.output_code;
+      document.getElementById('app-code-output').textContent=d.output_code;
+      document.getElementById('app-result').style.display='block';
+      toast('App code generated!','success');
+    } else {
+      toast(d.error||'Generation failed','error');
+    }
+  } catch(e){
+    document.getElementById('app-loading').style.display='none';
+    toast('Error: '+e.message,'error');
+  }
+  document.getElementById('app-btn').disabled=false;
+}
+function copyAppCode(){navigator.clipboard.writeText(generatedAppCode);toast('Copied!','success');}
+function downloadApp(){toast('Preparing ZIP... (coming soon)','info');}
+
+// CODE EDITOR
+async function aiAssistCode(){
+  const code=document.getElementById('code-editor').value;
+  const aiPrompt=document.getElementById('code-ai-prompt').value.trim();
+  if(!aiPrompt&&!code){toast('Write some code or describe what you need','error');return;}
+  document.getElementById('code-btn').disabled=true;
+  document.getElementById('code-loading').style.display='block';
+  document.getElementById('code-ai-output').textContent='Thinking...';
+  const fullPrompt=`${aiPrompt}\n\nCurrent code:\n\`\`\`\n${code}\n\`\`\``;
+  try {
+    const r=await fetch(`${API_BASE}/aiChat`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({messages:[{role:'user',content:fullPrompt}],mode:'thinking',user_id:USER_ID})
+    });
+    const d=await r.json();
+    document.getElementById('code-loading').style.display='none';
+    document.getElementById('code-ai-output').textContent=d.reply||d.error||'No response';
+    toast('AI assist complete!','success');
+  } catch(e){
+    document.getElementById('code-loading').style.display='none';
+    document.getElementById('code-ai-output').textContent='Error: '+e.message;
+  }
+  document.getElementById('code-btn').disabled=false;
+}
+
+// YOUTUBE
+async function generateYouTubeStrategy(){
+  const niche=document.getElementById('yt-niche').value.trim();
+  if(!niche){toast('Enter your channel niche','error');return;}
+  const topic=document.getElementById('yt-topic').value.trim();
+  document.getElementById('yt-loading').style.display='block';
+  document.getElementById('yt-result').style.display='none';
+  const prompt=`Give me a complete YouTube content strategy for a channel in the "${niche}" niche${topic?' focused on: '+topic:''}.
+
+Include:
+1. 🎯 5 viral video title ideas (with numbers and hooks)
+2. 🎬 Thumbnail concept for the best title
+3. 📝 Video script outline (hook, 3 main points, CTA)
+4. 🔑 10 SEO keywords/tags to use
+5. 📅 Posting schedule recommendation
+6. 💡 3 unique content ideas competitors haven't done`;
+  try {
+    const r=await fetch(`${API_BASE}/aiChat`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({messages:[{role:'user',content:prompt}],mode:'thinking',user_id:USER_ID})
+    });
+    const d=await r.json();
+    document.getElementById('yt-loading').style.display='none';
+    document.getElementById('yt-output').textContent=d.reply||d.error;
+    document.getElementById('yt-result').style.display='block';
+  } catch(e){
+    document.getElementById('yt-loading').style.display='none';
+    toast('Error: '+e.message,'error');
+  }
+}
+
+// THUMBNAIL
+async function generateThumbnail(){
+  const title=document.getElementById('thumb-title').value.trim();
+  if(!title){toast('Enter a video title','error');return;}
+  document.getElementById('thumb-loading').style.display='block';
+  document.getElementById('thumb-result').style.display='none';
+  const styleChip=document.querySelector('#thumb-style-group .chip.selected')?.textContent||'';
+  const prompt=`YouTube thumbnail: "${title}", ${styleChip} style, dramatic lighting, high contrast, bold colors, eye-catching composition, professional YouTube thumbnail, 1280x720`;
+  try {
+    const r=await fetch(`${API_BASE}/generateImage`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({prompt,style:'realistic',user_id:USER_ID,tier:'free'})
+    });
+    const d=await r.json();
+    document.getElementById('thumb-loading').style.display='none';
+    if(d.output_url){
+      document.getElementById('thumb-output').src=d.output_url;
+      document.getElementById('thumb-result').style.display='block';
+      toast('Thumbnail generated!','success');
+    } else toast(d.error||'Failed','error');
+  } catch(e){
+    document.getElementById('thumb-loading').style.display='none';
+    toast('Error: '+e.message,'error');
+  }
+}
+function downloadThumb(){
+  const a=document.createElement('a');a.href=document.getElementById('thumb-output').src;a.download='thumbnail.png';a.click();
+}
+
+// VIRAL
+async function generateViralContent(){
+  const topic=document.getElementById('viral-topic').value.trim();
+  if(!topic){toast('Enter your content topic','error');return;}
+  const platform=document.querySelector('#viral-platform-group .chip.selected')?.textContent.trim()||'YouTube';
+  document.getElementById('viral-loading').style.display='block';
+  document.getElementById('viral-result').style.display='none';
+  const prompt=`Create a viral content plan for ${platform} about: "${topic}".
+
+Include:
+🔥 5 viral hook ideas (first 3 seconds)
+📊 Best posting times and frequency
+🎯 Target audience breakdown
+💬 Engagement tactics (comments, polls, etc.)
+📈 Growth strategy for 10K+ views
+🏷️ Hashtag strategy (15 hashtags)
+🔄 Cross-platform repurposing tips`;
+  try {
+    const r=await fetch(`${API_BASE}/aiChat`,{
+      method:'POST',headers:HEADERS,
+      body:JSON.stringify({messages:[{role:'user',content:prompt}],mode:'thinking',user_id:USER_ID})
+    });
+    const d=await r.json();
+    document.getElementById('viral-loading').style.display='none';
+    document.getElementById('viral-output').textContent=d.reply||d.error;
+    document.getElementById('viral-result').style.display='block';
+  } catch(e){
+    document.getElementById('viral-loading').style.display='none';
+    toast('Error: '+e.message,'error');
+  }
+}
+
+// TEMPLATES
+const templates=[
+  {icon:'🎬',title:'Product Launch Ad',desc:'Generate a viral product launch campaign',category:'video',prompt:'Create a high-energy, viral product launch video script for [product].'},
+  {icon:'📸',title:'Product Photo',desc:'Studio-quality product photography',category:'image',prompt:'A professional studio product photo of [product] on a clean white background, 8K'},
+  {icon:'▶️',title:'YouTube Thumbnail',desc:'Eye-catching YouTube thumbnail',category:'image',prompt:'YouTube thumbnail: bold dramatic text, shocked face, vibrant red-yellow gradient background, viral style'},
+  {icon:'🎨',title:'Pixar Character',desc:'Generate a Pixar-style character',category:'image',prompt:'A cute Pixar 3D animated character: [description], expressive eyes, warm studio lighting'},
+  {icon:'🌐',title:'SaaS Landing Page',desc:'Modern SaaS landing page',category:'website',prompt:'Build a stunning modern SaaS landing page. Dark theme, purple gradients, hero, 6 features, pricing table, testimonials.'},
+  {icon:'📚',title:'Explainer Script',desc:'Educational explainer video',category:'video',prompt:'Write a 90-second explainer video script about [topic] with hook, 3 key points, and CTA.'},
+  {icon:'🎙️',title:'Podcast Intro',desc:'Professional podcast narration',category:'voice',prompt:'Welcome to [Podcast Name] — the show where we explore [topic]. I\'m your host [name].'},
+  {icon:'📱',title:'React Dashboard',desc:'Modern admin dashboard',category:'app',prompt:'Build a complete React admin dashboard with sidebar navigation, stats cards, revenue chart, orders table, dark theme and Tailwind CSS.'},
+  {icon:'🚀',title:'AI Startup Pitch',desc:'Viral AI startup content',category:'chat',prompt:'Create viral content for an AI startup that [does what]. Bold mission, 3 key differentiators, social proof hooks, investor CTA.'},
+  {icon:'🎞️',title:'Cinematic Intro',desc:'Epic cinematic brand intro',category:'animation',prompt:'Epic cinematic intro animation for [brand]. Dark atmosphere, particle effects, dramatic reveal, logo flies in with lens flare.'},
+];
+function renderTemplates(filter='all'){
+  const grid=document.getElementById('templates-grid');
+  const filtered=filter==='all'?templates:templates.filter(t=>t.category===filter);
+  grid.innerHTML=filtered.map(t=>`
+    <div class="template-card" onclick="useTemplate('${t.category}','${t.prompt.replace(/'/g,"\\'")}')">
+      <div class="tc-icon">${t.icon}</div>
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-desc">${t.desc}</div>
+      <div class="tc-badge">${t.category}</div>
+    </div>`).join('');
+}
+function filterTemplates(f,el){
+  document.querySelectorAll('#tmpl-filter .chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  renderTemplates(f);
+}
+function useTemplate(cat,prompt){
+  const secMap={image:'sec-image',video:'sec-video',voice:'sec-voice',website:'sec-website',app:'sec-apps',chat:'sec-chat',animation:'sec-animation'};
+  const navMap={image:'image',video:'video',voice:'voice',website:'website',app:'apps',chat:'chat',animation:'animation'};
+  const el=document.querySelector(`.nav-item[onclick="nav('${navMap[cat]}',this)"]`);
+  nav(navMap[cat],el);
+  const inputMap={image:'img-prompt',video:'vid-prompt',voice:'voice-text',website:'web-prompt',app:'app-prompt',chat:'chat-input',animation:null};
+  if(inputMap[cat]){
+    const inp=document.getElementById(inputMap[cat]);
+    if(inp) inp.value=prompt;
+  }
+  toast('Template loaded! Customize and generate 🚀','success');
+}
+
+// HISTORY
+const historyData=[
+  {id:1,modality:'image',title:'Futuristic city at sunset',status:'completed',date:'2026-07-12 10:15'},
+  {id:2,modality:'website',title:'SaaS landing page for Omini',status:'completed',date:'2026-07-12 09:45'},
+  {id:3,modality:'voice',title:'Welcome podcast intro',status:'completed',date:'2026-07-11 18:30'},
+  {id:4,modality:'chat',title:'Business plan for AI startup',status:'completed',date:'2026-07-11 14:20'},
+  {id:5,modality:'image',title:'Pixar-style robot character',status:'failed',date:'2026-07-10 21:05'},
+];
+const mIcons={image:'🖼️',video:'🎬',voice:'🎙️',website:'🌐',app:'📱',chat:'🤖',animation:'🎞️',code:'</>'}
+const sColors={completed:'var(--success)',failed:'var(--error)',processing:'var(--warn)',pending:'var(--text2)'};
+function renderHistory(){
+  document.getElementById('history-list').innerHTML=historyData.map(h=>`
+    <div class="panel" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:22px;">${mIcons[h.modality]||'📄'}</span>
+        <div>
+          <div style="font-size:14px;font-weight:600;">${h.title}</div>
+          <div style="font-size:11px;color:var(--text2);">${h.date}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:12px;color:${sColors[h.status]||'var(--text2)'};">● ${h.status}</span>
+        <button class="btn btn-secondary btn-sm">View</button>
+      </div>
+    </div>`).join('');
+}
+
+// INIT
+renderTemplates();
+renderHistory();
+const lastSec = localStorage.getItem('omini-section');
+if(lastSec) {
+  const el = document.querySelector(`.nav-item[onclick="nav('${lastSec}',this)"]`);
+  if(el) nav(lastSec, el);
+}
+</script>
+</body>
+</html>
